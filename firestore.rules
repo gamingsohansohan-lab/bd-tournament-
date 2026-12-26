@@ -1,0 +1,34 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.token.admin == true; }
+
+    match /tournaments/{id} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+    match /players/{uid} {
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.status == "Pending"
+        && request.resource.data.keys().hasOnly([
+          "uid","email","name","ffuid","contact","tournamentId","status","createdAt"
+        ]);
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow update, delete: if isAdmin();
+    }
+    match /notices/{id} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+    match /winners/{id} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+    match /roomSecrets/{id} {
+      allow read, write: if isAdmin();
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"name":"bd-elite-admin-claim-setup","version":"1.0.0","private":true,"scripts":{"set-admin":"node set-admin.js"},"dependencies":{"firebase-admin":"^13.0.0"}}

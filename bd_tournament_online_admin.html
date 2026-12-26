@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BD Tournament Arena</title>
+<style>
+:root{--bg:#090b10;--panel:#151923;--red:#ff3348;--muted:#aab1c2;--line:#2a3040}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(140deg,#101522,#08090d 60%);color:#fff;font-family:Arial,"Noto Sans Bengali",sans-serif}
+header{padding:22px 16px;background:#111722;border-bottom:2px solid var(--red);text-align:center}
+header h1{margin:0;color:#ff465a;letter-spacing:1px}header p{margin:7px 0 0;color:var(--muted)}
+main{max-width:950px;margin:auto;padding:18px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+button{border:0;border-radius:9px;padding:11px 15px;background:var(--red);color:#fff;font-weight:bold;cursor:pointer}
+button.secondary{background:#30384a}button:disabled{opacity:.5;cursor:not-allowed}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
+h2{margin:0 0 14px;font-size:20px}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+input,select,textarea{width:100%;padding:12px;margin:6px 0 12px;border-radius:8px;border:1px solid #394155;background:#0d111a;color:white}
+label{font-size:14px;color:#d9deea}.item{padding:12px;border:1px solid var(--line);border-radius:10px;margin:10px 0;background:#101520}
+.item h3{margin:0 0 8px;color:#ff6575}.hidden{display:none!important}.status{color:#ffb45d;font-size:13px}.success{color:#62db9b}.error{color:#ff7c88}
+small{color:var(--muted)}.topline{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header><h1>BD TOURNAMENT ARENA</h1><p>Community tournament registration & results</p></header>
+<main>
+<div class="tabs">
+<button onclick="showTab('tournaments')">টুর্নামেন্ট</button>
+<button class="secondary" onclick="showTab('register')">রেজিস্ট্রেশন</button>
+<button class="secondary" onclick="showTab('results')">রেজাল্ট</button>
+<button class="secondary" onclick="showTab('admin')">Admin Login</button>
+</div>
+<section id="tournaments" class="panel"><div class="topline"><h2>চলমান টুর্নামেন্ট</h2><button class="secondary" onclick="loadPublic()">Refresh</button></div><div id="tournamentList" class="muted">লোড হচ্ছে...</div></section>
+<section id="register" class="panel hidden"><h2>টুর্নামেন্টে যোগ দাও</h2>
+<form id="regForm">
+<label>টুর্নামেন্ট ID</label><input id="regTournament" required placeholder="টুর্নামেন্টের ID লিখো">
+<label>Team Name</label><input id="team" required maxlength="40">
+<label>In-game Name (IGN)</label><input id="ign" required maxlength="40">
+<label>Free Fire UID (শুধু সংখ্যা)</label><input id="uid" required inputmode="numeric" pattern="[0-9]{5,20}" minlength="5" maxlength="20">
+<button type="submit">রেজিস্ট্রেশন জমা দাও</button><p id="regMsg" class="muted"></p>
+</form></section>
+<section id="results" class="panel hidden"><h2>প্রকাশিত রেজাল্ট</h2><div id="resultList" class="muted">লোড হচ্ছে...</div></section>
+<section id="admin" class="panel hidden"><h2>Admin Login</h2>
+<div id="loginBox"><form id="loginForm"><label>Admin Email</label><input id="email" type="email" required autocomplete="username"><label>Password</label><input id="password" type="password" required autocomplete="current-password"><button type="submit">Login</button><p id="loginMsg" class="muted"></p></form></div>
+<div id="adminBox" class="hidden">
+<div class="topline"><p class="success">Admin হিসেবে লগইন হয়েছে</p><button class="secondary" id="logoutBtn">Logout</button></div>
+<div class="grid">
+<div class="item"><h3>নতুন Tournament</h3><form id="tournamentForm">
+<label>নাম</label><input id="tName" required>
+<label>তারিখ</label><input id="tDate" type="date" required>
+<label>সময়</label><input id="tTime" type="time" required>
+<label>Mode</label><select id="tMode"><option>Solo</option><option>Duo</option><option>Squad</option></select>
+<label>Map</label><input id="tMap" placeholder="Bermuda">
+<label>Slots</label><input id="tSlots" type="number" min="1" max="100" value="48">
+<label>Prize text (ঐচ্ছিক)</label><input id="tPrize" placeholder="উদাহরণ: Champion badge">
+<button type="submit">Tournament Publish</button><p id="tMsg" class="muted"></p>
+</form></div>
+<div class="item"><h3>রেজাল্ট প্রকাশ</h3><form id="resultForm">
+<label>Tournament Name</label><input id="rName" required>
+<label>Winner Team</label><input id="winner" required>
+<label>Runner-up Team</label><input id="runner" required>
+<button type="submit">Publish Result</button><p id="rMsg" class="muted"></p>
+</form></div>
+</div>
+<div class="item"><h3>রেজিস্ট্রেশন তালিকা</h3><button class="secondary" id="loadRegs">তালিকা দেখাও</button><div id="registrationList" class="muted"></div></div>
+</div>
+</section>
+<p class="muted"><small>এটি community tournament management app; এটি Garena/Free Fire-এর official app নয়। ম্যাচ তৈরি, Room ID/Password এবং ইন-গেম ফলাফল আয়োজককে আলাদাভাবে পরিচালনা করতে হবে।</small></p>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = {
+ apiKey: "AIzaSyC5EowhTulKEvA5wOxtFagaQKbrzr6UlkM",
+ authDomain: "bd-tournament-646f2.firebaseapp.com",
+ projectId: "bd-tournament-646f2",
+ storageBucket: "bd-tournament-646f2.firebasestorage.app",
+ messagingSenderId: "1079936033358",
+ appId: "1:1079936033358:web:371b827d0d242e298bd91f",
+ measurementId: "G-HV3MQ8BN6X"
+};
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth(), db=firebase.firestore();
+const $=id=>document.getElementById(id);
+function showTab(id){['tournaments','register','results','admin'].forEach(x=>$(x).classList.toggle('hidden',x!==id));}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function loadPublic(){
+ $('tournamentList').textContent='লোড হচ্ছে...'; $('resultList').textContent='লোড হচ্ছে...';
+ try{
+  const ts=await db.collection('tournaments').orderBy('createdAt','desc').limit(50).get();
+  $('tournamentList').innerHTML=ts.empty?'<p>এখনো কোনো টুর্নামেন্ট প্রকাশ হয়নি।</p>':ts.docs.map(d=>{const x=d.data();return `<div class="item"><h3>${esc(x.name)}</h3><p>তারিখ: ${esc(x.date||'')} | সময়: ${esc(x.time||'')}</p><p>Mode: ${esc(x.mode||'')} | Map: ${esc(x.map||'')}</p><p>Slots: ${esc(x.slots||'')} | ${esc(x.prize||'')}</p><small>Tournament ID: ${esc(d.id)}</small></div>`}).join('');
+ }catch(e){$('tournamentList').innerHTML='<p class="error">ডেটা লোড হয়নি: '+esc(e.message)+'</p>';}
+ try{
+  const rs=await db.collection('results').orderBy('createdAt','desc').limit(30).get();
+  $('resultList').innerHTML=rs.empty?'<p>এখনো কোনো রেজাল্ট নেই।</p>':rs.docs.map(d=>{const x=d.data();return `<div class="item"><h3>${esc(x.tournamentName)}</h3><p>Winner: ${esc(x.winner)}</p><p>Runner-up: ${esc(x.runnerUp)}</p></div>`}).join('');
+ }catch(e){$('resultList').innerHTML='<p class="error">রেজাল্ট লোড হয়নি: '+esc(e.message)+'</p>';}
+}
+auth.onAuthStateChanged(async user=>{
+ if(!user){$('loginBox').classList.remove('hidden');$('adminBox').classList.add('hidden');return;}
+ try{const a=await db.collection('admins').doc(user.uid).get();if(a.exists&&a.data().role==='admin'){$('loginBox').classList.add('hidden');$('adminBox').classList.remove('hidden');}else{await auth.signOut();$('loginMsg').textContent='এই অ্যাকাউন্টে Admin অনুমতি নেই।';}}
+ catch(e){$('loginMsg').textContent='Admin যাচাই করা যায়নি: '+e.message;await auth.signOut();}
+});
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginMsg').textContent='লগইন হচ্ছে...';try{await auth.signInWithEmailAndPassword($('email').value.trim(),$('password').value);$('loginMsg').textContent='';}catch(err){$('loginMsg').textContent='লগইন হয়নি: '+err.message;}});
+$('logoutBtn').onclick=()=>auth.signOut();
+$('regForm').addEventListener('submit',async e=>{e.preventDefault();$('regMsg').textContent='জমা হচ্ছে...';const uid=$('uid').value.trim();if(!/^[0-9]{5,20}$/.test(uid)){$('regMsg').textContent='UID ৫-২০ সংখ্যার হতে হবে।';return;}try{await db.collection('registrations').add({tournamentId:$('regTournament').value.trim(),team:$('team').value.trim(),ign:$('ign').value.trim(),uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});$('regMsg').textContent='রেজিস্ট্রেশন জমা হয়েছে!';e.target.reset();}catch(err){$('regMsg').textContent='জমা হয়নি: '+err.message;}});
+$('tournamentForm').addEventListener('submit',async e=>{e.preventDefault();$('tMsg').textContent='প্রকাশ হচ্ছে...';try{await db.collection('tournaments').add({name:$('tName').value.trim(),date:$('tDate').value,time:$('tTime').value,mode:$('tMode').value,map:$('tMap').value.trim(),slots:Number($('tSlots').value),prize:$('tPrize').value.trim(),createdAt:firebase.firestore.FieldValue.serverTimestamp()});$('tMsg').textContent='Tournament প্রকাশ হয়েছে!';e.target.reset();loadPublic();}catch(err){$('tMsg').textContent='সমস্যা: '+err.message;}});
+$('resultForm').addEventListener('submit',async e=>{e.preventDefault();$('rMsg').textContent='প্রকাশ হচ্ছে...';try{await db.collection('results').add({tournamentName:$('rName').value.trim(),winner:$('winner').value.trim(),runnerUp:$('runner').value.trim(),createdAt:firebase.firestore.FieldValue.serverTimestamp()});$('rMsg').textContent='রেজাল্ট প্রকাশ হয়েছে!';e.target.reset();loadPublic();}catch(err){$('rMsg').textContent='সমস্যা: '+err.message;}});
+$('loadRegs').onclick=async()=>{const box=$('registrationList');box.textContent='লোড হচ্ছে...';try{const s=await db.collection('registrations').orderBy('createdAt','desc').limit(100).get();box.innerHTML=s.empty?'<p>কোনো রেজিস্ট্রেশন নেই।</p>':s.docs.map(d=>{const x=d.data();return `<div class="item">Team: ${esc(x.team)} | IGN: ${esc(x.ign)} | UID: ${esc(x.uid)}<br>Tournament: ${esc(x.tournamentId)}</div>`}).join('');}catch(e){box.textContent='তালিকা লোড হয়নি: '+e.message;}};
+loadPublic();
+</script>
+</body></html>
