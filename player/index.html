@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BD ELITE ESPORTS | Player</title>
+<style>
+:root{--red:#f22;--bg:#090909;--panel:#171717}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#310909,#090909 48%);color:#fff;font:16px Arial,sans-serif}header{padding:24px 16px;text-align:center;border-bottom:2px solid var(--red);background:#100707}h1{margin:0;color:#ff3838;letter-spacing:1px}nav{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;padding:14px;background:#151515}a{color:#ff7777}nav a{text-decoration:none;color:white}.wrap{max-width:900px;margin:auto;padding:18px}.hero{text-align:center;padding:42px 15px}.hero h2{font-size:clamp(28px,6vw,48px);margin:0 0 10px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.card{background:var(--panel);border:1px solid #702020;border-radius:13px;padding:18px;margin:12px 0;box-shadow:0 8px 25px #0005}h2,h3{color:#ff4949}input,select{width:100%;padding:12px;margin:7px 0 12px;background:#252525;border:1px solid #555;border-radius:7px;color:#fff}button{border:0;border-radius:7px;padding:12px 16px;background:#e21d2b;color:white;font-weight:bold;cursor:pointer}button.secondary{background:#444}button:disabled{opacity:.5;cursor:not-allowed}.muted{color:#bbb;font-size:14px}.status{display:inline-block;padding:5px 9px;border-radius:20px;background:#333;font-size:12px}.success{color:#72e6a0}.error{color:#ff8585}.hidden{display:none}.item{border-top:1px solid #333;padding:12px 0}footer{text-align:center;color:#aaa;padding:24px}
+</style></head><body>
+<header><h1>🔥 BD ELITE ESPORTS</h1><p>OFFICIAL PLAYER TOURNAMENT PORTAL</p></header>
+<nav><a href="#events">Tournaments</a><a href="#account">Player Account</a><a href="#my">My Registration</a><a href="#notice">Notices</a></nav>
+<section class="hero"><h2>PLAY • COMPETE • ACHIEVE</h2><p>Join community tournaments and track your registration.</p><a href="#account"><button>JOIN TOURNAMENTS</button></a></section>
+<main class="wrap">
+<section id="events"><h2>🏆 Open Tournaments</h2><div id="eventList" class="grid">Loading tournaments…</div></section>
+<section id="account" class="card"><h2>👤 Player Account</h2>
+<div id="signedOut"><p class="muted">Create an account or sign in to register. Use an email address you can access.</p>
+<label>Email</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com">
+<label>Password</label><input id="password" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters">
+<div class="grid"><button id="signup">Create account</button><button id="signin" class="secondary">Sign in</button></div></div>
+<div id="signedIn" class="hidden"><p>Signed in as <b id="who"></b></p><button id="signout" class="secondary">Sign out</button>
+<h3>Complete Player Profile</h3><label>In-game name</label><input id="playerName" maxlength="30" placeholder="Player name">
+<label>Free Fire UID</label><input id="ffuid" inputmode="numeric" maxlength="20" placeholder="Your game UID">
+<label>Contact (optional)</label><input id="contact" maxlength="30" placeholder="Contact detail">
+<label>Choose tournament</label><select id="tournamentSelect"><option value="">Select an open tournament</option></select>
+<button id="register">Submit registration</button></div><p id="accountMsg" class="muted" aria-live="polite"></p></section>
+<section id="my" class="card"><h2>📋 My Registration</h2><div id="myRegistration">Sign in to view your registration.</div></section>
+<section id="notice" class="card"><h2>📢 Club Notices</h2><div id="noticeList">Loading notices…</div></section>
+<section class="card"><h2>🥇 Recent Winners</h2><div id="winnerList">Loading…</div></section>
+</main><footer>BD ELITE ESPORTS · Community tournament portal</footer>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js";
+import {getFirestore,collection,doc,setDoc,getDoc,getDocs,query,where,orderBy,limit,serverTimestamp} from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
+
+// Paste the same Firebase Web App config into BOTH sites.
+const firebaseConfig={apiKey:"YOUR_API_KEY",authDomain:"bd-tournament-646f2.firebaseapp.com",projectId:"bd-tournament-646f2",storageBucket:"bd-tournament-646f2.firebasestorage.app",messagingSenderId:"1079936033358",appId:"YOUR_APP_ID"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const $=id=>document.getElementById(id);let currentUser=null,openTournaments=[];
+const say=(m,cls="")=>{$("accountMsg").textContent=m;$("accountMsg").className=cls};
+$("signup").onclick=async()=>{try{await createUserWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);say("Account created. Complete your player profile.");}catch(e){say(e.message,"error")}};
+$("signin").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);say("Signed in.");}catch(e){say(e.message,"error")}};
+$("signout").onclick=()=>signOut(auth);
+onAuthStateChanged(auth,async user=>{currentUser=user;$("signedOut").classList.toggle("hidden",!!user);$("signedIn").classList.toggle("hidden",!user);$("who").textContent=user?.email||"";if(user)await loadMyRegistration();else $("myRegistration").textContent="Sign in to view your registration.";});
+$("register").onclick=async()=>{if(!currentUser)return say("Please sign in first.","error");const name=$("playerName").value.trim(),uid=$("ffuid").value.trim(),tid=$("tournamentSelect").value,contact=$("contact").value.trim();if(!name||!uid||!tid)return say("Enter your in-game name, UID and choose a tournament.","error");try{const ref=doc(db,"players",currentUser.uid);const old=await getDoc(ref);if(old.exists())return say("A registration already exists for this account. Contact an admin if you need a change.","error");await setDoc(ref,{uid:currentUser.uid,email:currentUser.email,name,ffuid:uid,contact,tournamentId:tid,status:"Pending",createdAt:serverTimestamp()});say("Registration submitted! Wait for admin approval.","success");await loadMyRegistration();}catch(e){say(e.message,"error")}};
+async function loadEvents(){try{const s=await getDocs(query(collection(db,"tournaments"),where("status","==","Open")));openTournaments=s.docs.map(d=>({id:d.id,...d.data()}));$("eventList").innerHTML="";$("tournamentSelect").innerHTML='<option value="">Select an open tournament</option>';if(!openTournaments.length)$("eventList").textContent="No open tournaments right now.";for(const t of openTournaments){const el=document.createElement("article");el.className="card";const h=document.createElement("h3");h.textContent=t.name||"Tournament";const p=document.createElement("p");p.textContent=`Mode: ${t.mode||"TBA"} · Status: ${t.status}`;el.append(h,p);$("eventList").append(el);const o=document.createElement("option");o.value=t.id;o.textContent=`${t.name} (${t.mode||"TBA"})`;$("tournamentSelect").append(o)}}catch(e){$("eventList").textContent="Could not load tournaments. Check Firebase config and Firestore rules.";}}
+async function loadMyRegistration(){if(!currentUser)return;try{const s=await getDoc(doc(db,"players",currentUser.uid));const box=$("myRegistration");box.innerHTML="";if(!s.exists()){box.textContent="No registration yet.";return}const p=s.data(),t=openTournaments.find(x=>x.id===p.tournamentId);const a=document.createElement("p");a.textContent=`${p.name} · UID ${p.ffuid} · Status: ${p.status}`;box.append(a);if(p.status==="Approved"){const sec=await getDoc(doc(db,"roomSecrets",p.tournamentId+"_"+currentUser.uid));if(sec.exists()){const r=sec.data();const d=document.createElement("p");d.textContent=`Room ID: ${r.roomId||"Not published"} · Password: ${r.roomPassword||"Not published"}`;box.append(d)}}}catch(e){$("myRegistration").textContent=e.message}}
+async function loadPublic(col,target,field){try{const s=await getDocs(query(collection(db,col),orderBy("createdAt","desc"),limit(20)));$(target).innerHTML="";if(s.empty){$(target).textContent="Nothing published yet.";return}s.forEach(d=>{const p=document.createElement("p");p.textContent=d.data()[field]||"";$(target).append(p)})}catch(e){$(target).textContent="Nothing published yet.";}}
+await Promise.all([loadEvents(),loadPublic("notices","noticeList","message"),loadPublic("winners","winnerList","text")]);if(currentUser)await loadMyRegistration();
+</script></body></html>
